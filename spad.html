@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#16a34a">
+<title>商品价格本</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  background:#eef2f5;color:#111827;
+  font-size:16px;line-height:1.4;
+  padding-bottom:84px;
+  -webkit-text-size-adjust:100%;
+}
+header{
+  background:linear-gradient(135deg,#16a34a,#15803d);
+  color:#fff;padding:16px;text-align:center;
+}
+header h1{margin:0;font-size:19px;font-weight:700;letter-spacing:.5px}
+header .sub{margin:4px 0 0;font-size:13px;opacity:.92}
+.wrap{max-width:640px;margin:0 auto}
+.card{background:#fff;margin:10px;padding:12px;border-radius:14px;box-shadow:0 1px 3px rgba(0,0,0,.07)}
+input{
+  width:100%;padding:12px 13px;font-size:16px;font-family:inherit;
+  border:1px solid #d1d5db;border-radius:10px;outline:none;
+  background:#fff;color:#111827;
+}
+input:focus{border-color:#16a34a;box-shadow:0 0 0 3px rgba(22,163,74,.12)}
+input::placeholder{color:#9ca3af}
+.row2{display:flex;gap:8px;margin-top:8px}
+.row2 input{flex:1;min-width:0}
+.btn{
+  width:100%;margin-top:10px;padding:14px;font-size:17px;font-weight:700;
+  font-family:inherit;border:none;border-radius:10px;
+  background:#16a34a;color:#fff;cursor:pointer;
+}
+.btn:active{background:#15803d}
+#list{padding-bottom:4px}
+.item{
+  display:flex;align-items:center;gap:10px;
+  background:#fff;margin:8px 10px;padding:12px 13px;border-radius:14px;
+  box-shadow:0 1px 3px rgba(0,0,0,.07);
+}
+.item .info{flex:1;min-width:0}
+.item .name{font-size:17px;font-weight:600;word-break:break-word}
+.item .note{font-size:13px;color:#6b7280;margin-top:2px;word-break:break-word}
+.item .price{font-size:19px;font-weight:700;color:#16a34a;white-space:nowrap}
+.acts{display:flex;flex-direction:column;gap:6px}
+.mini{
+  border:none;background:#f3f4f6;color:#374151;
+  border-radius:8px;padding:7px 10px;font-size:13px;line-height:1;
+  font-family:inherit;cursor:pointer;
+}
+.mini.danger{color:#dc2626;background:#fee2e2}
+.mini.ok{background:#16a34a;color:#fff}
+.edit-wrap{flex:1;display:flex;flex-direction:column;gap:6px;min-width:0}
+.edit-input{padding:10px;font-size:15px}
+.edit-btns{display:flex;flex-direction:column;gap:6px}
+.empty{
+  text-align:center;color:#9ca3af;padding:44px 20px;
+  font-size:15px;line-height:1.8;white-space:pre-line;
+}
+.tip{
+  margin:10px;padding:11px 13px;
+  background:#fffbeb;border:1px solid #fde68a;border-radius:12px;
+  font-size:13px;color:#92400e;line-height:1.7;
+}
+.warn{
+  margin:10px;padding:11px 13px;
+  background:#fee2e2;border:1px solid #fecaca;border-radius:12px;
+  font-size:13px;color:#991b1b;line-height:1.7;white-space:pre-line;
+}
+.bottom{
+  position:fixed;left:0;right:0;bottom:0;z-index:10;
+  background:#fff;border-top:1px solid #e5e7eb;
+  display:flex;gap:8px;padding:10px;
+  padding-bottom:calc(10px + env(safe-area-inset-bottom));
+}
+.bottom .btn2{
+  flex:1;padding:11px 4px;font-size:14px;font-weight:600;
+  font-family:inherit;border:none;border-radius:10px;
+  background:#f3f4f6;color:#374151;cursor:pointer;
+}
+.bottom .btn2.danger{color:#dc2626;background:#fee2e2}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>💰 商品价格本</h1>
+  <p class="sub" id="count">共 0 件商品</p>
+</header>
+
+<div class="wrap">
+  <div class="card">
+    <input id="nameInput" type="text" placeholder="商品名称，比如：衣架" autocomplete="off">
+    <div class="row2">
+      <input id="priceInput" type="text" inputmode="decimal" placeholder="价格，比如：25" autocomplete="off">
+      <input id="noteInput" type="text" placeholder="备注（可不填）" autocomplete="off">
+    </div>
+    <button class="btn" id="addBtn">+ 添加商品</button>
+  </div>
+
+  <div class="card">
+    <input id="searchInput" type="text" placeholder="🔍 搜索商品名称或备注" autocomplete="off">
+  </div>
+
+  <div id="list"></div>
+
+  <div class="tip">
+    📌 数据存在这台设备的浏览器里，<b>刷新、关掉再打开都不会丢</b>。<br>
+    换手机、清理浏览器之前，记得点下面「导出备份」存成一个文件。
+  </div>
+</div>
+
+<div class="bottom">
+  <button class="btn2" id="exportBtn">导出备份</button>
+  <button class="btn2" id="importBtn">导入备份</button>
+  <button class="btn2 danger" id="clearBtn">清空</button>
+  <input type="file" id="fileInput" accept=".json,application/json" hidden>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var STORAGE_KEY = 'goods_price_book_v1';
+
+  var nameInput = document.getElementById('nameInput');
+  var priceInput = document.getElementById('priceInput');
+  var noteInput = document.getElementById('noteInput');
+  var addBtn = document.getElementById('addBtn');
+  var searchInput = document.getElementById('searchInput');
+  var listEl = document.getElementById('list');
+  var countEl = document.getElementById('count');
+  var exportBtn = document.getElementById('exportBtn');
+  var importBtn = document.getElementById('importBtn');
+  var clearBtn = document.getElementById('clearBtn');
+  var fileInput = document.getElementById('fileInput');
+
+  var items = [];
+  var editingId = null;
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined && text !== null) e.textContent = text;
+    return e;
+  }
+
+  function storageAvailable() {
+    try {
+      var k = '__test_storage__';
+      localStorage.setItem(k, '1');
+      localStorage.removeItem(k);
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function newId() {
+    return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  }
+
+  function load() {
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return [];
+      var data = JSON.parse(raw);
+      if (!Array.isArray(data)) return [];
+      return data.filter(function (x) {
+        return x && typeof x.name === 'string' && isFinite(Number(x.price));
+      }).map(function (x) {
+        return {
+          id: x.id || newId(),
+          name: String(x.name),
+          price: Number(x.price),
+          note: x.note ? String(x.note) : ''
+        };
+      });
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function save() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+    } catch (e) {
+      alert('保存失败：' + e.message + '\n可能是浏览器禁止了本地存储。');
+    }
+  }
+
+  function fmtPrice(p) {
+    var n = Number(p);
+    if (!isFinite(n)) return String(p);
+    return String(parseFloat(n.toFixed(2)));
+  }
+
+  function render() {
+    var q = searchInput.value.trim().toLowerCase();
+    var list = items.filter(function (it) {
+      if (!q) return true;
+      return (it.name || '').toLowerCase().indexOf(q) !== -1 ||
+             (it.note || '').toLowerCase().indexOf(q) !== -1;
+    });
+
+    countEl.textContent = '共 ' + items.length + ' 件商品';
+    listEl.textContent = '';
+
+    if (list.length === 0) {
+      listEl.appendChild(el('div', 'empty',
+        items.length === 0
+          ? '还没有商品\n在上面填好名称和价格，点「添加商品」就行'
+          : '没找到匹配的商品'));
+      return;
+    }
+
+    list.forEach(function (it) {
+      listEl.appendChild(renderItem(it));
+    });
+  }
+
+  function renderItem(it) {
+    var row = el('div', 'item');
+
+    if (it.id === editingId) {
+      var wrap = el('div', 'edit-wrap');
+      var n = el('input', 'edit-input'); n.value = it.name; n.placeholder = '商品名称';
+      var p = el('input', 'edit-input'); p.value = fmtPrice(it.price); p.placeholder = '价格'; p.inputMode = 'decimal';
+      var no = el('input', 'edit-input'); no.value = it.note || ''; no.placeholder = '备注（可不填）';
+      wrap.appendChild(n);
+      wrap.appendChild(p);
+      wrap.appendChild(no);
+
+      var btns = el('div', 'edit-btns');
+      var ok = el('button', 'mini ok', '保存');
+      var cancel = el('button', 'mini', '取消');
+
+      ok.onclick = function () {
+        var nm = n.value.trim();
+        var pv = p.value.trim();
+        if (!nm) { alert('商品名称不能为空'); return; }
+        if (pv === '') { alert('请填价格'); return; }
+        var num = Number(pv);
+        if (!isFinite(num) || num < 0) { alert('价格要填数字，比如 25 或 25.5'); return; }
+        it.name = nm;
+        it.price = num;
+        it.note = no.value.trim();
+        editingId = null;
+        save();
+        render();
+      };
+      cancel.onclick = function () { editingId = null; render(); };
+
+      btns.appendChild(ok);
+      btns.appendChild(cancel);
+      row.appendChild(wrap);
+      row.appendChild(btns);
+      return row;
+    }
+
+    var info = el('div', 'info');
+    info.appendChild(el('div', 'name', it.name));
+    if (it.note) info.appendChild(el('div', 'note', it.note));
+
+    var price = el('div', 'price', '¥' + fmtPrice(it.price));
+
+    var acts = el('div', 'acts');
+    var editBtn = el('button', 'mini', '改');
+    var delBtn = el('button', 'mini danger', '删');
+
+    editBtn.onclick = function () { editingId = it.id; render(); };
+    delBtn.onclick = function () {
+      if (confirm('确定删除「' + it.name + '」吗？')) {
+        items = items.filter(function (x) { return x.id !== it.id; });
+        save();
+        render();
+      }
+    };
+    acts.appendChild(editBtn);
+    acts.appendChild(delBtn);
+
+    row.appendChild(info);
+    row.appendChild(price);
+    row.appendChild(acts);
+    return row;
+  }
+
+  function addItem() {
+    var name = nameInput.value.trim();
+    var priceRaw = priceInput.value.trim();
+    var note = noteInput.value.trim();
+
+    if (!name) { alert('请先填商品名称'); nameInput.focus(); return; }
+    if (priceRaw === '') { alert('请填价格'); priceInput.focus(); return; }
+    var price = Number(priceRaw);
+    if (!isFinite(price) || price < 0) { alert('价格要填数字，比如 25 或 25.5'); priceInput.focus(); return; }
+
+    items.unshift({ id: newId(), name: name, price: price, note: note });
+    save();
+
+    nameInput.value = '';
+    priceInput.value = '';
+    noteInput.value = '';
+    searchInput.value = '';
+    editingId = null;
+
+    render();
+    nameInput.focus();
+  }
+
+  addBtn.onclick = addItem;
+
+  nameInput.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); priceInput.focus(); }
+  });
+  priceInput.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); addItem(); }
+  });
+  noteInput.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); addItem(); }
+  });
+  searchInput.addEventListener('input', render);
+
+  exportBtn.onclick = function () {
+    if (items.length === 0) { alert('还没有商品可以导出'); return; }
+    var payload = JSON.stringify({
+      app: '商品价格本',
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      items: items
+    }, null, 2);
+
+    var blob = new Blob([payload], { type: 'application/json' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    var d = new Date();
+    var pad = function (n) { return String(n).padStart(2, '0'); };
+    a.download = '商品价格备份_' + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + '.json';
+    a.href = url;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+  };
+
+  importBtn.onclick = function () { fileInput.click(); };
+
+  fileInput.onchange = function (e) {
+    var file = e.target.files && e.target.files[0];
+    if (!file) return;
+
+    var reader = new FileReader();
+    reader.onload = function () {
+      try {
+        var data = JSON.parse(reader.result);
+        var arr = Array.isArray(data) ? data : (data && data.items);
+        if (!Array.isArray(arr)) throw new Error('文件内容不是商品列表');
+
+        var clean = arr.filter(function (x) {
+          return x && typeof x.name === 'string' && x.name.trim() !== '' && isFinite(Number(x.price));
+        }).map(function (x) {
+          return {
+            id: x.id || newId(),
+            name: String(x.name),
+            price: Number(x.price),
+            note: x.note ? String(x.note) : ''
+          };
+        });
+
+        if (clean.length === 0) throw new Error('文件里没有可用的商品');
+
+        if (!confirm('要导入 ' + clean.length + ' 件商品吗？\n会替换掉现在列表里的 ' + items.length + ' 件商品。')) return;
+
+        items = clean;
+        editingId = null;
+        save();
+        render();
+        alert('导入成功，现在共 ' + items.length + ' 件商品');
+      } catch (err) {
+        alert('导入失败：' + err.message);
+      }
+    };
+    reader.readAsText(file);
+    fileInput.value = '';
+  };
+
+  clearBtn.onclick = function () {
+    if (items.length === 0) { alert('列表已经是空的了'); return; }
+    if (confirm('确定清空全部 ' + items.length + ' 件商品吗？\n清空后不能恢复，建议先点「导出备份」。')) {
+      items = [];
+      editingId = null;
+      save();
+      render();
+    }
+  };
+
+  if (!storageAvailable()) {
+    var warn = el('div', 'warn',
+      '⚠️ 这个浏览器不允许本地保存数据，刷新后商品可能会丢失。\n建议换成 Chrome 或手机自带浏览器打开，并且经常点「导出备份」。');
+    var wrap = document.querySelector('.wrap');
+    wrap.insertBefore(warn, wrap.firstChild);
+  }
+
+  items = load();
+  render();
+})();
+</script>
+</body>
+</html>
